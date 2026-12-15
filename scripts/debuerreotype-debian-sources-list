@@ -69,6 +69,20 @@ if [ -n "$deb822" ]; then
 	fi
 fi
 
+# APT names "lists" files after the URL they came from, so when we point it somewhere new, we rename the "Release" files to match (otherwise the next "apt-get update" deletes them as unrelated, losing the replay protection they were kept for)
+moveReleaseLists() {
+	local from="${1#*://}/dists/$3/" to="${2#*://}/dists/$3/"
+	from="${from//\//_}"
+	to="${to//\//_}"
+
+	local lists="$targetDir/var/lib/apt/lists" file
+	for file in InRelease Release Release.gpg; do
+		if [ -e "$lists/$from$file" ]; then
+			mv "$lists/$from$file" "$lists/$to$file"
+		fi
+	done
+}
+
 deb() {
 	local mirrorArgs=()
 	if [ -n "$ports" ]; then
@@ -96,6 +110,9 @@ deb() {
 
 		if [ -n "$snapshot" ]; then
 			mirror="$snapshotMirror"
+		else
+			# (only ever in this direction: snapshot is never newer than the live mirror, so the reverse could leave APT refusing snapshot's older files)
+			moveReleaseLists "$snapshotMirror" "$mirror" "$suite"
 		fi
 
 		if [ -n "$deb822" ]; then

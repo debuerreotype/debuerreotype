@@ -31,6 +31,9 @@ combos=(
 	'SUITE=bookworm CODENAME="" TIMESTAMP="2022-09-30T00:00:00Z" '
 	'SUITE=bullseye CODENAME="" TIMESTAMP="2022-09-30T00:00:00Z" '
 	''
+	'# "apt-get dist-clean" testing (APT 2.7.8+ keeps "Release" files)'
+	'SUITE=trixie   CODENAME="" TIMESTAMP="2026-12-01T00:00:00Z" '
+	''
 	'# qemu-debootstrap testing'
 	'ARCH=arm64   SUITE=jessie   CODENAME="" '
 	# at this timestamp, these are both ports, and ports keys expire too quickly to be realistic to actually support in CI

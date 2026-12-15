@@ -49,6 +49,9 @@ jobs:
           - { SUITE: bookworm, CODENAME: "", TIMESTAMP: "2022-09-30T00:00:00Z", SHA256: 44854026cc9e52f902171b9e40d96f448e72043ae1f6d7f9a3cc710c536aa666 }
           - { SUITE: bullseye, CODENAME: "", TIMESTAMP: "2022-09-30T00:00:00Z", SHA256: 761b6b66c7e1d9e0fa10c2578a4258fa6ff5c473931a2346b8cf75404b666469 }
 
+          # "apt-get dist-clean" testing (APT 2.7.8+ keeps "Release" files)
+          - { SUITE: trixie,   CODENAME: "", TIMESTAMP: "2026-12-01T00:00:00Z", SHA256: cb1d8844e09a270d76010ef8d430d59c5fa39ab5198f48cf3c124cb4f72cee2d }
+
           # qemu-debootstrap testing
           - { ARCH: arm64,   SUITE: jessie,   CODENAME: "", TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: ebe6aa294a28caefd0acc5b42fc60e4ab8cc9c03fb6d2184b48cb2f1084b5e66 }
 

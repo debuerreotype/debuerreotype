@@ -1,4 +1,4 @@
 [submodule "validate"]
 	path = validate
 	url = https://github.com/debuerreotype/validation-artifacts.git
-	branch = 2025-08-29
+	branch = 2026-12-14

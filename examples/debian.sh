@@ -440,6 +440,10 @@ if [ -n "$codenameCopy" ]; then
 
 		# point sources.list back at snapshot.debian.org temporarily (but this time pointing at $codename instead of $suite)
 		debuerreotype-debian-sources-list --snapshot "${sourcesListArgs[@]}" "$rootfs" "$codename"
+		if dpkg --compare-versions "$aptVersion" '>=' '2.7.8~'; then
+			# "debuerreotype-tar" keeps "Release" files for this APT, so fetch the ones that match $codename
+			debuerreotype-apt-get "$rootfs" update -qq
+		fi
 
 		create_artifacts "$targetBase" "$rootfs" "$codename" "$variant"
 	done
