@@ -64,7 +64,6 @@ touch_epoch() {
 }
 
 for archive in '' security; do
-	snapshotUrlFile="$archDir/snapshot-url${archive:+-${archive}}"
 	mirrorArgs=()
 	if [ -n "$ports" ]; then
 		mirrorArgs+=( --ports )
@@ -83,6 +82,15 @@ for archive in '' security; do
 	fi
 	eval "$mirrors"
 	[ -n "$snapshotMirror" ]
+	# this directory is shared by every suite built for a given timestamp and architecture, but EOL suites are found in a different snapshot archive ("debian-archive") than everything else, so those get a name of their own (otherwise whichever suite is built last would clobber what the others recorded)
+	snapshotUrlName='snapshot-url'
+	case "$snapshotMirror" in
+		*/archive/debian-archive/*) snapshotUrlName+='-archive' ;;
+	esac
+	snapshotUrlFile="$archDir/$snapshotUrlName${archive:+-$archive}" # ("$archive" is this loop's "" or "security", not the "debian-archive" snapshot archive -- so this results in "snapshot-url-security", "snapshot-url-archive-security", etc)
+	if [ -z "$archive" ]; then
+		snapshotUrlMainFile="$snapshotUrlFile" # (see "mirror=" below)
+	fi
 	snapshotUrlDir="$(dirname "$snapshotUrlFile")"
 	mkdir -p "$snapshotUrlDir"
 	echo "$snapshotMirror" > "$snapshotUrlFile"
@@ -140,7 +148,7 @@ fi
 mkdir -p "$tmpOutputDir"
 
 # TODO decouple this from gpgv (perhaps lean on sopv so the underlying implementation matters less?)
-mirror="$(< "$archDir/snapshot-url")"
+mirror="$(< "$snapshotUrlMainFile")"
 if [ -f "$keyring" ] && wget -O "$tmpOutputDir/InRelease" "$mirror/dists/$suite/InRelease"; then
 	gpgv \
 		3>"$tmpDir/gpgv-status.txt" \

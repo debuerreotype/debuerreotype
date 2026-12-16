@@ -160,7 +160,7 @@ if [ -z "$nonDebian" ]; then
 		$([ -z "$debianEol" ] || echo '--eol') \
 		$([ -z "$debianPorts" ] || echo '--ports') \
 		"$targetDir" "$suite"
-	"$thisDir/debuerreotype-apt-get" "$targetDir" update -qq
+	# (we intentionally do *not* run "apt-get update" here: "debootstrap" already leaves the lists it downloaded in "/var/lib/apt/lists" named after the same snapshot URL we just pointed APT at, so APT can already use them, and callers update for real later -- after they have had a chance to deal with things like keys that have expired since the snapshot, which newer APT treats as a fatal error)
 fi
 
 # since we're minbase, we know everything included is either essential, or a dependency of essential, so let's get clean "apt-mark showmanual" output

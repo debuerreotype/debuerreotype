@@ -18,16 +18,15 @@ combos=(
 	'SUITE=wheezy    CODENAME=""      '
 	''
 	'# EOL suites testing'
-	# these are broken thanks to snapshot doing redirects now (and old APT not following those)
-	#'SUITE=eol CODENAME=etch  '
-	#'SUITE=eol CODENAME=lenny '
-	#'SUITE=eol CODENAME=woody ARCH=i386 '
-	# TODO fix this by updating squignix to detect old APT versions transparently somehow and handle the redirects in the reverse proxy
+	# these (APT older than 0.7.21) cannot follow the redirects snapshot.debian.org does now, so they *require* squignix to follow them for us (which CI starts for every entry; see ".github/workflows/ci.yml" and https://github.com/tianon/squignix/pull/7)
+	'SUITE=eol CODENAME=etch  '
+	'SUITE=eol CODENAME=lenny '
+	'SUITE=eol CODENAME=woody ARCH=i386 '
 	'SUITE=eol CODENAME=jessie TIMESTAMP="2021-03-01T00:00:00Z" '
 	''
 	'# deb822 / usr-is-merged testing'
-	# unstable keys at this timestamp are expired but it's not easy for debuerreotype to know that (TODO we should work harder to fix this)
-	#'SUITE=unstable CODENAME="" TIMESTAMP="2022-09-30T00:00:00Z" '
+	# unstable shortly after merged-/usr started (2022-07-24), but before "init-system-helpers" started depending on "usrmerge | usr-is-merged" (which debootstrap only installs on its own when the codename is literally "bookworm", so unstable/testing snapshots from roughly 2022-09 until early 2025 do not bootstrap)
+	'SUITE=unstable CODENAME="" TIMESTAMP="2022-08-01T00:00:00Z" '
 	'SUITE=bookworm CODENAME="" TIMESTAMP="2022-09-30T00:00:00Z" '
 	'SUITE=bullseye CODENAME="" TIMESTAMP="2022-09-30T00:00:00Z" '
 	''
@@ -36,9 +35,9 @@ combos=(
 	''
 	'# qemu-debootstrap testing'
 	'ARCH=arm64   SUITE=jessie   CODENAME="" '
-	# at this timestamp, these are both ports, and ports keys expire too quickly to be realistic to actually support in CI
-	#'ARCH=sh4     SUITE=unstable CODENAME="" TIMESTAMP="2022-02-01T00:00:00Z" '
-	#'ARCH=riscv64 SUITE=unstable CODENAME="" TIMESTAMP="2022-02-01T00:00:00Z" '
+	# at this timestamp, these are both ports, and the ports keys in their rootfs have long since expired ("examples/debian.sh" notices that and ignores key expiration just long enough to build them)
+	'ARCH=sh4     SUITE=unstable CODENAME="" TIMESTAMP="2022-02-01T00:00:00Z" '
+	'ARCH=riscv64 SUITE=unstable CODENAME="" TIMESTAMP="2022-02-01T00:00:00Z" '
 	''
 	'# a few entries for "today" to try and catch issues like https://github.com/debuerreotype/debuerreotype/issues/41 sooner'
 	'SUITE=unstable  CODENAME="" TIMESTAMP="today 00:00:00" SHA256=""'

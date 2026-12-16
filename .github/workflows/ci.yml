@@ -43,9 +43,13 @@ jobs:
           - { SUITE: wheezy,    CODENAME: "",      TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: ad4e0014b058af4d33476156190794dd3f13f07c3530fbc8eaab677cf10aaa50 }
 
           # EOL suites testing
+          - { SUITE: eol, CODENAME: etch,  TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: 8210bd151b21d785e0c0674152d6c506b5e4dca66b445ffefac43144c2e97d30 }
+          - { SUITE: eol, CODENAME: lenny, TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: fd3adf5e8a72784d42f4974bf188fc0adf78b89fdd5234e2df38fb8151e70b31 }
+          - { SUITE: eol, CODENAME: woody, ARCH: i386, TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: fc26d66a510fec2140859bfa9e85016b61231de2fe70287ce0c1a474e5b721cc }
           - { SUITE: eol, CODENAME: jessie, TIMESTAMP: "2021-03-01T00:00:00Z", SHA256: 7e89b60c07dbab9b331ee9e6390deb3d88e98af673b89b0711066a6a1865defb }
 
           # deb822 / usr-is-merged testing
+          - { SUITE: unstable, CODENAME: "", TIMESTAMP: "2022-08-01T00:00:00Z", SHA256: dfd4eeb8542ced121ad0372daf8cae66c68ea60d01edd6eb2a9576cafe85ce1b }
           - { SUITE: bookworm, CODENAME: "", TIMESTAMP: "2022-09-30T00:00:00Z", SHA256: 44854026cc9e52f902171b9e40d96f448e72043ae1f6d7f9a3cc710c536aa666 }
           - { SUITE: bullseye, CODENAME: "", TIMESTAMP: "2022-09-30T00:00:00Z", SHA256: 761b6b66c7e1d9e0fa10c2578a4258fa6ff5c473931a2346b8cf75404b666469 }
 
@@ -54,6 +58,8 @@ jobs:
 
           # qemu-debootstrap testing
           - { ARCH: arm64,   SUITE: jessie,   CODENAME: "", TIMESTAMP: "2017-01-01T00:00:00Z", SHA256: ebe6aa294a28caefd0acc5b42fc60e4ab8cc9c03fb6d2184b48cb2f1084b5e66 }
+          - { ARCH: sh4,     SUITE: unstable, CODENAME: "", TIMESTAMP: "2022-02-01T00:00:00Z", SHA256: 3d2cf81d4778df2553cbf35aacd4fdaa07c8281b0bd510dde126de9111c9432b }
+          - { ARCH: riscv64, SUITE: unstable, CODENAME: "", TIMESTAMP: "2022-02-01T00:00:00Z", SHA256: 1f0cb2d402dd47327f9271b663c4c4b37a42e2ccef1453db73ec99306bf18ba3 }
 
           # a few entries for "today" to try and catch issues like https://github.com/debuerreotype/debuerreotype/issues/41 sooner
           - { SUITE: unstable,  CODENAME: "", TIMESTAMP: "today 00:00:00", SHA256: "" }
@@ -85,6 +91,18 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -yqq binfmt-support qemu-user-static
           fi
+
+      # IMPORTANT: running squignix (https://github.com/tianon/squignix) as a caching proxy in front of snapshot.debian.org is CRITICAL for several of the builds in the matrix to even work, so please do not remove this without first checking that none of these are being built anymore (see "generate-github-actions.sh"):
+      #   - etch, lenny, and woody (APT older than 0.7.21) cannot follow HTTP redirects, and snapshot.debian.org now redirects nearly every "/archive/..." request, so those fail with "302 FOUND" unless squignix follows the redirects on their behalf (https://github.com/tianon/squignix/pull/7)
+      #   - (etch and woody are also so poorly behaved that they get rate limited by snapshot.debian.org if there is no cache in front of them)
+      # every other entry just benefits from the cache
+      - name: Start squignix
+        run: |
+          docker run -d --name squignix --restart always tianon/squignix
+          squignix="$(docker inspect --format '{{ .NetworkSettings.Networks.bridge.IPAddress }}' squignix)"
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "http://$squignix/__squignix_health__"
+          # "docker-run.sh" passes "http_proxy" through to the build container (and "debuerreotype-chroot" passes it through to everything inside the chroot)
+          echo "http_proxy=http://$squignix" >> "$GITHUB_ENV"
 
       - name: Build
         run: |
