@@ -50,6 +50,8 @@ RUN set -eux; \
 	\
 	[ -s /usr/share/distro-info/debian.csv ]
 
+COPY patches/debootstrap-sha512.patch /tmp/debootstrap-sha512.patch
+COPY patches/don-t-setup-proc-symlink-with-stonking-and-on.patch /tmp/don-t-setup-proc-symlink-with-stonking-and-on.patch
 RUN set -eux; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends patch; \
@@ -61,7 +63,21 @@ RUN set -eux; \
 	wget -O debootstrap-download-main.patch 'https://people.debian.org/~tianon/debootstrap-mr-63--download_main.patch'; \
 	echo 'ceae8f508a9b49236fa4519a44a584e6c774aa0e4446eb1551f3b69874a4cde5 *debootstrap-download-main.patch' | sha256sum --strict --check -; \
 	patch --input=debootstrap-download-main.patch /usr/share/debootstrap/functions; \
-	rm debootstrap-download-main.patch
+	rm debootstrap-download-main.patch; \
+	\
+# https://bugs.debian.org/1141672
+# https://launchpad.net/bugs/2160111
+# https://git.launchpad.net/ubuntu/+source/debootstrap/commit/?id=bd8362834905cab652b890181f07c9fe08a05cb3
+# Ubuntu 26.10+ only ships SHA512 checksums in Release and Packages files
+	echo 'df3b1a35a5ac9b6592625fbc8767323d920589b53c228c6c5cf441c19b406a8b /tmp/debootstrap-sha512.patch' | sha256sum --strict --check -; \
+	patch --input=/tmp/debootstrap-sha512.patch /usr/share/debootstrap/functions; \
+	rm /tmp/debootstrap-sha512.patch; \
+	\
+# https://launchpad.net/bugs/2166212
+# Ubuntu 26.10+ /bin/true from rust-coreutils checks /proc/self/exe
+	echo '0647b3f6ebc185c9786210e833e44d098ea053a57a5bc55660ab1be83d4d9e84 /tmp/don-t-setup-proc-symlink-with-stonking-and-on.patch' | sha256sum --strict --check -; \
+	patch --input=/tmp/don-t-setup-proc-symlink-with-stonking-and-on.patch /usr/share/debootstrap/scripts/gutsy; \
+	rm /tmp/don-t-setup-proc-symlink-with-stonking-and-on.patch
 
 # this env is a defined interface used by other scripts
 ENV DEBUERREOTYPE_DIRECTORY /opt/debuerreotype
